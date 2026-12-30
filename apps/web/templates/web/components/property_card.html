@@ -109,7 +109,7 @@
           {% if p.listing_agency %}
             <span class="truncate">via <span class="text-ink-700 font-semibold">{{ p.listing_agency }}</span></span>
           {% endif %}
-          {% if p.listing_ref %}
+          {% if p.listing_ref and not p.is_external %}
             <span class="font-mono text-ink-400">{{ p.listing_ref }}</span>
           {% endif %}
           {% if SHOW_INVESTMENT_FEATURES and p.metric and not p.is_external %}{% confidence_pill p.metric %}{% endif %}

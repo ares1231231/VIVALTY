@@ -283,7 +283,7 @@ def marketplace_seo(
     if len(title) > 65:
         title = f"{subject} · Vivalty"[:65]
 
-    count_bit = f"{total} verified listings" if total is not None else "Verified listings"
+    count_bit = f"{total} matching listings" if total is not None else "Property listings"
     if city_name and country_name:
         where = f"{city_name}, {country_name}"
     elif country_name:
@@ -293,7 +293,7 @@ def marketplace_seo(
     focus = property_type_label.lower() if property_type_label else "homes"
     desc = (
         f"{count_bit} — browse {focus} in {where}. "
-        "Photos, prices and direct agency contact on Vivalty."
+        "Find asking prices, property details and links to original sources."
     )
     return title[:70], _strip_text(desc, 160), h1
 

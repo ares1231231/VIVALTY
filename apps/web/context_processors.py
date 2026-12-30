@@ -10,13 +10,13 @@ from django.conf import settings
 _PAGE_SEO: dict[str, tuple[str, str]] = {
     "home": (
         "Vivalty — International real estate, beautifully curated",
-        "Discover apartments, villas and houses across France, Portugal, Spain, Italy, Switzerland, "
-        "the UAE and the UK. Buy or rent with verified listings and local destination guides.",
+        "Search international apartments, villas and houses; explore guides for France, Portugal, Spain, Italy, Switzerland, "
+        "the UAE and the UK. Browse listings with source details.",
     ),
     "marketplace": (
         "Property marketplace · Vivalty",
         "Browse international property listings. Filter by country, type and budget across "
-        "7 destinations with verified details, photos and direct agency contact.",
+        "available markets with original source details.",
     ),
     "markets": (
         "Destinations · Vivalty",
