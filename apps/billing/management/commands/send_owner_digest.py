@@ -7,6 +7,7 @@ Usage:
     python manage.py send_owner_digest
 """
 
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db.models import Avg, Count, Q, Sum
 
@@ -19,7 +20,8 @@ class Command(BaseCommand):
     help = "Email each owner a summary of their listings' views and enquiries."
 
     def handle(self, *args, **options):
-        platform = Property.objects.filter(status="active").aggregate(
+        call_command("expire_external_listings")
+        platform = Property.objects.filter(status="active", source_license="").aggregate(
             feat=Avg("views_count", filter=Q(is_featured=True)),
             reg=Avg("views_count", filter=Q(is_featured=False)),
         )
@@ -32,7 +34,7 @@ class Command(BaseCommand):
             boost_multiplier = 0
 
         owners = (
-            User.objects.filter(properties__status__in=["active", "pending"])
+            User.objects.filter(is_active=True, properties__status__in=["active", "pending"], properties__source_license="")
             .annotate(
                 listing_count=Count("properties", filter=Q(properties__status__in=["active", "pending"])),
                 total_views=Sum("properties__views_count", filter=Q(properties__status="active")),

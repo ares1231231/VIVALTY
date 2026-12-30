@@ -80,6 +80,11 @@ class Property(models.Model):
     district = models.CharField(max_length=120, blank=True, db_index=True)
     source_url = models.URLField(max_length=1000, blank=True)
     source_updated_at = models.DateTimeField(null=True, blank=True)
+    source_license = models.CharField(max_length=100, blank=True, default="")
+    source_observed_on = models.DateField(null=True, blank=True, db_index=True)
+    source_added_on = models.DateField(null=True, blank=True)
+    source_terms_url = models.URLField(max_length=1000, blank=True, default="")
+    source_license_url = models.URLField(max_length=1000, blank=True, default="")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
@@ -154,6 +159,10 @@ class Property(models.Model):
                 Property.objects.filter(pk=self.pk).update(slug=new_slug)
                 self.slug = new_slug
         return self
+
+    @property
+    def is_external(self) -> bool:
+        return bool(self.source_license)
 
     @property
     def primary_image_url(self) -> str | None:

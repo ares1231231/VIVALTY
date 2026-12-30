@@ -89,6 +89,8 @@ class PropertyViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[permissions.AllowAny])
     def lead(self, request, pk=None):
         prop = self.get_object()
+        if prop.is_external:
+            return Response({"detail": "Contact the original listing provider.", "source_url": prop.source_url}, status=status.HTTP_400_BAD_REQUEST)
         ser = LeadSerializer(data={**request.data, "property": prop.pk})
         ser.is_valid(raise_exception=True)
         ser.save(

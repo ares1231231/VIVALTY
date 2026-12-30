@@ -24,4 +24,5 @@ def refresh_metric(sender, instance: Property, created: bool, raw=False, **kwarg
     old = getattr(instance, "_previous_asking_price", None)
     if old and old[1] == instance.currency and old[0] != instance.price:
         PriceChange.objects.create(property=instance, previous_price=old[0], price=instance.price, currency=instance.currency)
-    upsert_metric(instance)
+    if not instance.is_external:
+        upsert_metric(instance)

@@ -43,6 +43,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("file", type=Path)
         parser.add_argument("--agency", required=True, help="Existing agency account email")
+        parser.add_argument("--format", choices=["json","kyero"], default="json")
+        parser.add_argument("--country", help="ISO country code for an authorized agency XML feed")
         parser.add_argument("--apply", action="store_true", help="Write changes (otherwise validate only)")
         parser.add_argument("--authorized", action="store_true", help="Confirm agency authorized redistribution of data/photos")
         parser.add_argument("--archive-missing", action="store_true", help="Only for a complete snapshot: archive missing partner feed properties")
@@ -57,10 +59,16 @@ class Command(BaseCommand):
         try:
             if opts["file"].stat().st_size > 25_000_000:
                 raise ValueError("File too large")
-            rows = json.loads(opts["file"].read_text(encoding="utf-8"))
+            if opts["format"] == "kyero":
+                from apps.properties.services.kyero_import import parse_kyero
+                if not opts["country"]:
+                    raise ValueError("--country is required for XML feeds")
+                rows = parse_kyero(opts["file"], opts["country"].upper())
+            else:
+                rows = json.loads(opts["file"].read_text(encoding="utf-8"))
             if not isinstance(rows, list) or not rows or len(rows) > 10000:
                 raise ValueError("Expected 1–10000 listing objects")
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, SyntaxError) as exc:
             raise CommandError(str(exc)) from exc
 
         seen = set()
@@ -76,7 +84,13 @@ class Command(BaseCommand):
                     raise ValueError("Duplicate or excessively long listing_ref")
                 seen.add(ref)
                 country = Country.objects.get(code__iexact=required(row, "country_code", 2))
-                city = City.objects.get(country=country, slug=required(row, "city_slug", 140))
+                city_slug = required(row, "city_slug", 140)
+                city = City.objects.filter(country=country, slug=city_slug).first()
+                if city is None:
+                    city_name = required(row, "city_name", 120)
+                    city = City(country=country, slug=city_slug, name=city_name)
+                    if opts["apply"]:
+                        city.save()
                 kind = required(row, "property_type", 20)
                 if kind not in PropertyType.values:
                     raise ValueError("Invalid property type")
@@ -98,7 +112,14 @@ class Command(BaseCommand):
                 district = row.get("district", "")
                 if not isinstance(district, str) or len(district) > 120:
                     raise ValueError("Invalid district")
-                data = {"title": required(row, "title", 200), "description": description,
+                rooms = {}
+                for key in ("bedrooms", "bathrooms"):
+                    if key in row:
+                        val = row[key]
+                        if type(val) is not int or not 0 <= val <= 100:
+                            raise ValueError(f"Invalid {key}")
+                        rooms[key] = val
+                data = {**rooms, "title": required(row, "title", 200), "description": description,
                         "country": country, "city": city, "property_type": kind,
                         "price": positive_decimal(row,"price",Decimal("999999999999.99")),
                         "area_sqm": positive_decimal(row,"area_sqm",Decimal("999999.99")),

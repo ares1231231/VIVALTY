@@ -8,6 +8,8 @@ echo "[start] Running migrations..."
 python manage.py migrate --noinput
 
 # Do not automatically publish demo or editorial inventory at boot.
+python manage.py import_open_catalog data/gatehouse_algarve_2026-12-30.json --authorized --apply
+python manage.py expire_external_listings
 
 # Unfeature listings whose paid boosts lapsed (editorial features untouched).
 echo "[start] Expiring lapsed featured boosts..."

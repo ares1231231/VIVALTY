@@ -45,7 +45,7 @@
       <article class="group flex flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card transition-all hover:-translate-y-1 hover:shadow-xl">
         {% if row.sample %}
           <div class="relative aspect-[16/10] overflow-hidden bg-ink-100">
-            <img src="{{ row.sample.primary_image_url|default:'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800' }}"
+            <img src="{{ row.sample.primary_image_url|default:'/static/img/vivalty-logo-square.png' }}"
                  alt="Sample home in {{ row.name }}"
                  class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                  loading="lazy" />

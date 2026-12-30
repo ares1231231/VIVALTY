@@ -204,7 +204,7 @@ def home(request: HttpRequest) -> HttpResponse:
     ):
         if prop.country.code in seen_countries:
             continue
-        if not prop.primary_image_url:
+        if prop.is_external or not prop.primary_image_url:
             continue
         hero_gallery.append(prop)
         seen_countries.add(prop.country.code)
@@ -513,6 +513,14 @@ def property_detail(
     except Exception:
         pass
 
+    if prop.is_external:
+        return render(request, "web/external_property_detail.html", {
+            "p": prop,
+            "seo_title": f"{prop.title} · Vivalty",
+            "seo_description": prop.description,
+            "seo_canonical": f"{settings.SITE_URL.rstrip('/')}{canonical_path}",
+        })
+
     similar_qs = (
         Property.objects.select_related("country", "city", "metric")
         .prefetch_related("images")
@@ -682,6 +690,8 @@ def property_story(request: HttpRequest, pk: int) -> HttpResponse:
     )
     if prop is None:
         return redirect("web:marketplace", permanent=True)
+    if prop.is_external:
+        return redirect(prop.get_absolute_url())
     story_images: list[str] = []
     for img in prop.images.all():
         if img.url:
@@ -2485,7 +2495,7 @@ def favorite_toggle(request: HttpRequest, pk: int) -> HttpResponse:
 @ratelimit(key="ip", rate="30/h", block=False)
 @require_POST
 def lead_create(request: HttpRequest, pk: int) -> HttpResponse:
-    prop = get_object_or_404(Property, pk=pk, status=Status.ACTIVE)
+    prop = get_object_or_404(Property, pk=pk, status=Status.ACTIVE, source_license="")
     form = LeadForm(request.POST)
     if getattr(request, "limited", False):
         form.add_error(None, "Too many enquiries from this connection. Please try again in a minute.")
