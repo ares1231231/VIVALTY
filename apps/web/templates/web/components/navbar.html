@@ -137,6 +137,7 @@ Two visual variants based on context:
         </span>
       </a>
 
+      <a href="{% url 'web:intelligence' %}" class="vv-nav-link {% if url_name == 'intelligence' or url_name == 'short_let' %}is-active{% endif %}">Intelligence</a>
       {% if SHOW_INVESTMENT_FEATURES %}
       {# ── AI Invest ───────────────────────────────────────────── #}
       <div class="vv-nav-group">
@@ -297,6 +298,7 @@ Two visual variants based on context:
     <a href="{% url 'web:marketplace' %}?type=apartment" class="mobile-nav-item">Rent</a>
     <a href="{% url 'web:marketplace' %}?ordering=-price" class="mobile-nav-item">Luxury</a>
     <a href="{% url 'web:destinations' %}" class="mobile-nav-item">Destinations</a>
+    <a href="{% url 'web:intelligence' %}" class="mobile-nav-item">Property Intelligence</a>
     <a href="{% url 'web:quiz' %}" class="mobile-nav-item">Dream-home quiz</a>
     <a href="{% url 'billing:pricing' %}" class="mobile-nav-item">
       <span class="inline-flex items-center gap-1.5"><span class="text-amber-500">⚡</span> Sell faster — plans</span>

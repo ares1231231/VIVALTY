@@ -77,6 +77,14 @@ class Property(models.Model):
     country = models.ForeignKey(Country, on_delete=models.PROTECT, related_name="properties")
     city = models.ForeignKey(City, on_delete=models.PROTECT, related_name="properties")
     address = models.CharField(max_length=255, blank=True)
+    district = models.CharField(max_length=120, blank=True, db_index=True)
+    source_url = models.URLField(max_length=1000, blank=True)
+    source_updated_at = models.DateTimeField(null=True, blank=True)
+    source_license = models.CharField(max_length=100, blank=True, default="")
+    source_observed_on = models.DateField(null=True, blank=True, db_index=True)
+    source_added_on = models.DateField(null=True, blank=True)
+    source_terms_url = models.URLField(max_length=1000, blank=True, default="")
+    source_license_url = models.URLField(max_length=1000, blank=True, default="")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
@@ -153,9 +161,31 @@ class Property(models.Model):
         return self
 
     @property
+    def is_external(self) -> bool:
+        return bool(self.source_license)
+
+    @property
     def primary_image_url(self) -> str | None:
         first = self.images.order_by("position").first()
         return first.display_url if first else None
+
+
+class PriceChange(models.Model):
+    """Observed asking-price change; only comparisons in the same currency."""
+
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="price_changes")
+    previous_price = models.DecimalField(max_digits=14, decimal_places=2)
+    price = models.DecimalField(max_digits=14, decimal_places=2)
+    currency = models.CharField(max_length=3)
+    changed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-changed_at", "-pk"]
+        indexes = [models.Index(fields=["property", "-changed_at"])]
+
+    @builtins.property
+    def change_pct(self):
+        return (self.price / self.previous_price - 1) * 100 if self.previous_price > 0 else None
 
 
 class PropertyImage(models.Model):

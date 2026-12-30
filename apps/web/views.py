@@ -204,7 +204,7 @@ def home(request: HttpRequest) -> HttpResponse:
     ):
         if prop.country.code in seen_countries:
             continue
-        if not prop.primary_image_url:
+        if prop.is_external or not prop.primary_image_url:
             continue
         hero_gallery.append(prop)
         seen_countries.add(prop.country.code)
@@ -295,8 +295,6 @@ def home(request: HttpRequest) -> HttpResponse:
         )
     except Exception:
         testimonials = []
-    if not testimonials:
-        testimonials = _default_testimonials()
 
     return render(
         request,
@@ -317,32 +315,6 @@ def home(request: HttpRequest) -> HttpResponse:
             "testimonials": testimonials,
         },
     )
-
-
-def _default_testimonials():
-    """Fallback testimonials when none are configured in admin."""
-    from apps.web.models import Testimonial
-
-    return [
-        Testimonial(
-            name="Sophie M.",
-            location="Bought in Lisbon",
-            quote="Vivalty made finding our apartment in Alfama straightforward — clear photos, honest descriptions and a responsive agent.",
-            rating=5,
-        ),
-        Testimonial(
-            name="James & Priya K.",
-            location="Relocated to Valencia",
-            quote="We compared neighbourhoods using the destination guides, then booked viewings within a week. The whole process felt calm and organised.",
-            rating=5,
-        ),
-        Testimonial(
-            name="Ahmed R.",
-            location="Dubai Marina",
-            quote="As a first-time buyer in Dubai, having verified listings and WhatsApp contact made all the difference. Highly recommend.",
-            rating=5,
-        ),
-    ]
 
 
 def marketplace(request: HttpRequest, country_code: str | None = None) -> HttpResponse:
@@ -521,6 +493,9 @@ def property_detail(
         # Soften GSC 404s for deleted/old listing URLs — send crawl budget to marketplace.
         return redirect("web:marketplace", permanent=True)
 
+    if prop.status in (Status.DRAFT, Status.PENDING, Status.ARCHIVED) and not (request.user.is_authenticated and (request.user.is_staff or request.user.pk == prop.owner_id)):
+        raise Http404("Listing unavailable")
+
     # Prefer slug URL as canonical — 301 from /properties/<pk>/ when slug exists.
     canonical_path = property_absolute_url(prop)
     if prop.slug and slug != prop.slug:
@@ -537,6 +512,14 @@ def property_detail(
         request.session["recent_views"] = recent[:12]
     except Exception:
         pass
+
+    if prop.is_external:
+        return render(request, "web/external_property_detail.html", {
+            "p": prop,
+            "seo_title": f"{prop.title} · Vivalty",
+            "seo_description": prop.description,
+            "seo_canonical": f"{settings.SITE_URL.rstrip('/')}{canonical_path}",
+        })
 
     similar_qs = (
         Property.objects.select_related("country", "city", "metric")
@@ -569,6 +552,9 @@ def property_detail(
         "country_summary": prop.country.summary,
     }
 
+    from apps.properties.services.intelligence import eligible_listings, price_insights
+    insight = price_insights([prop]).get(prop.pk) if eligible_listings().filter(pk=prop.pk).exists() else None
+    price_changes = prop.price_changes.filter(currency=prop.currency)[:10] if prop.status == Status.ACTIVE else []
     from apps.web.seo_helpers import property_json_ld, property_meta_description
     from apps.web.services.og_image import absolute_og_url
 
@@ -590,6 +576,8 @@ def property_detail(
             "is_favorited": is_favorited,
             "simulation": sim,
             "city_insight": city_insight,
+            "price_insight": insight,
+            "price_changes": price_changes,
             "seo_title": seo_title,
             "seo_description": seo_description,
             "seo_image": seo_image,
@@ -659,7 +647,7 @@ def property_og_image(request: HttpRequest, pk: int) -> HttpResponse:
     prop = (
         Property.objects.select_related("country", "city")
         .prefetch_related("images")
-        .filter(pk=pk)
+        .filter(pk=pk, status=Status.ACTIVE)
         .first()
     )
     if prop is None:
@@ -697,11 +685,13 @@ def property_story(request: HttpRequest, pk: int) -> HttpResponse:
     prop = (
         Property.objects.select_related("country", "city")
         .prefetch_related("images")
-        .filter(pk=pk)
+        .filter(pk=pk, status=Status.ACTIVE)
         .first()
     )
     if prop is None:
         return redirect("web:marketplace", permanent=True)
+    if prop.is_external:
+        return redirect(prop.get_absolute_url())
     story_images: list[str] = []
     for img in prop.images.all():
         if img.url:
@@ -1405,7 +1395,7 @@ def home_favorite_toggle(request: HttpRequest, pk: int) -> HttpResponse:
 
 _SAVED_SEARCH_KEYS = (
     "search", "country", "city", "type", "price_min", "price_max",
-    "score_min", "roi_min", "purpose", "max_rent", "max_budget", "ordering",
+    "score_min", "roi_min", "purpose", "max_rent", "max_budget", "ordering", "currency", "reviewed_only",
 )
 
 
@@ -1428,6 +1418,8 @@ def save_search(request: HttpRequest) -> HttpResponse:
     country_names = {c.code: c.name for c in Country.objects.all()}
     label = listing_filters.describe_filters(clean, country_names=country_names)
     query = clean.urlencode()
+    if len(query) > 500:
+        return HttpResponseBadRequest("Search filters are too long.")
 
     # Avoid duplicates for the same user + filter set.
     existing = SavedSearch.objects.filter(user=request.user, query=query).first()
@@ -2227,8 +2219,12 @@ def listing_edit(request: HttpRequest, pk: int) -> HttpResponse:
         return redirect("web:dashboard")
     form = PropertyEditForm(request.POST or None, instance=prop)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Listing updated.")
+        edited = form.save(commit=False)
+        if not request.user.is_staff and set(form.changed_data) - {"price"}:
+            edited.is_verified = False
+            edited.status = Status.PENDING
+        edited.save()
+        messages.success(request, "Listing updated. Material changes may require review.")
         return redirect("web:property_detail", pk=prop.pk)
     return render(request, "web/listing/edit.html", {"p": prop, "form": form})
 
@@ -2499,7 +2495,7 @@ def favorite_toggle(request: HttpRequest, pk: int) -> HttpResponse:
 @ratelimit(key="ip", rate="30/h", block=False)
 @require_POST
 def lead_create(request: HttpRequest, pk: int) -> HttpResponse:
-    prop = get_object_or_404(Property, pk=pk)
+    prop = get_object_or_404(Property, pk=pk, status=Status.ACTIVE, source_license="")
     form = LeadForm(request.POST)
     if getattr(request, "limited", False):
         form.add_error(None, "Too many enquiries from this connection. Please try again in a minute.")

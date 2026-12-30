@@ -93,12 +93,7 @@ Then open: **http://localhost:8000**
 
 That's it. **One server. One command. Production runs Python only.**
 
-A demo owner is seeded automatically:
-
-```
-email:    demo-owner@vivalty.app
-password: vivalty-demo-pass
-```
+Development demo owners cannot sign in by default. Demo imports are disabled with production settings.
 
 To create a Django superuser (admin panel access at `/admin/`):
 
@@ -301,3 +296,24 @@ Production has zero Node/JS runtime requirement — only at build time.
 - i18n (EN / FR / ES / IT / PT / AR).
 - Replace seed data with real listings: either let owners upload, or wire in
   a paid market data API per country (Idealista, PropertyData.co.uk, ATTOM, etc.).
+
+## Property Intelligence launch
+
+The new public tools are `/intelligence/` (comparable asking-price analysis and observed reductions) and `/intelligence/short-let/` (user-input rental scenarios). Comparisons require five other verified listings, same currency, type, city and ±25% area; a district median is preferred where sufficient. No cross-currency comparisons without exchange-rate data. No sale valuation or guaranteed returns.
+
+### Agency feeds
+
+Only import a feed for which the agency has authorized redistribution of the listing content and images. Create an active email-verified owner account for that agency. Obtain a JSON array with `listing_ref`, `country_code`, `city_slug`, `property_type`, `transaction: "sale"`, `title`, `description`, `currency`, `price`, `area_sqm`, `district` (optional), `source_url` and `images` (array of 1–30 URLs). Configure a trusted process to deliver the file periodically; Vivalty does not fetch third-party portals or bypass permissions.
+
+```sh
+python manage.py import_partner_listings /path/feed.json --agency agency@example.com
+python manage.py import_partner_listings /path/feed.json --agency agency@example.com --apply --authorized
+```
+
+Use the explicit admin action "Mark reviewed genuine listings as verified and publish" after checking attribution, photos, contact and availability. New and materially changed rows are pending; identity is namespaced by agency. Price-only changes of an already-reviewed listing are recorded. Pass `--archive-missing` **only** for a complete snapshot, never an incremental feed. The default validation run does not write to the DB.
+
+Schedule `python manage.py send_search_alerts` daily (check `--dry-run` first). It includes new matches and observed price reductions for saved searches. Production checkout still uses the existing plans; investor-only subscriptions are not enabled.
+
+### Launch checklist
+
+Migrations archive known seeded/demo listings and deactivate the generated demo accounts, and hide seeded testimonials (no listing rows deleted). The startup command no longer republishes editorial examples. Inventory may be empty until genuine agency listings are approved. Verify the real catalogue and backup production before merging/deploying. Do not restore public demo inventory just to fill empty categories. Monitor price alert email delivery and confirm a real partner feed before promoting the new feature.

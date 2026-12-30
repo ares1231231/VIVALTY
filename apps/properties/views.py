@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from .filters import PropertyFilter
-from .models import Favorite, InvestmentTag, Lead, Property
+from .models import Favorite, InvestmentTag, Lead, Property, Status
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
     FavoriteSerializer,
@@ -40,8 +40,8 @@ class PropertyViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
-        if self.action in {"list", "retrieve"}:
-            qs = qs.exclude(status__in=["draft", "archived"])
+        if self.action in {"list", "retrieve", "similar", "lead", "favorite"}:
+            qs = qs.filter(status=Status.ACTIVE)
         # Owners always see their own listings, including drafts, on /mine
         return qs
 
@@ -89,6 +89,8 @@ class PropertyViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[permissions.AllowAny])
     def lead(self, request, pk=None):
         prop = self.get_object()
+        if prop.is_external:
+            return Response({"detail": "Contact the original listing provider.", "source_url": prop.source_url}, status=status.HTTP_400_BAD_REQUEST)
         ser = LeadSerializer(data={**request.data, "property": prop.pk})
         ser.is_valid(raise_exception=True)
         ser.save(

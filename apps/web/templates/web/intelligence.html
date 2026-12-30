@@ -1,0 +1,76 @@
+{% extends "web/base.html" %}
+{% load web_extras %}
+{% block content %}
+<main class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-16">
+  <section class="rounded-3xl bg-ink-900 p-7 text-white sm:p-12">
+    <p class="text-sm font-semibold text-amber-300">Vivalty Property Intelligence</p>
+    <h1 class="mt-3 max-w-3xl font-display text-4xl font-bold sm:text-5xl">Find the right property, not just another listing.</h1>
+    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-ink-200">Explore reviewed properties, compare asking prices with similar homes, and track recorded price reductions.</p>
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href="{% url 'web:short_let' %}" class="rounded-xl bg-white px-5 py-3 font-bold text-ink-900">Short-let calculator</a>
+      <a href="{% url 'web:agencies' %}" class="rounded-xl border border-white/40 px-5 py-3 font-bold">Agency partnerships</a>
+      {% if SHOW_INVESTMENT_FEATURES %}<a href="{% url 'web:simulator' %}" class="rounded-xl border border-white/40 px-5 py-3 font-bold">Mortgage simulator</a>{% endif %}
+      {% if user.is_authenticated %}<a href="{% url 'web:chat' %}" class="rounded-xl border border-white/40 px-5 py-3 font-bold">AI property assistant</a>{% endif %}
+    </div>
+  </section>
+  <form method="get" class="mt-8 rounded-2xl border border-ink-200 bg-white p-5" aria-label="Filter opportunities">
+    {% if form.errors %}<p class="mb-3 text-rose-700">{{ form.errors }}</p>{% endif %}
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <label class="text-sm font-semibold">Country
+        <select name="country" class="mt-2 w-full rounded-lg border-ink-200">
+          <option value="">All countries</option>{% for c in countries %}<option value="{{ c.code }}" {% if request.GET.country == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="text-sm font-semibold">Currency
+        <select name="currency" class="mt-2 w-full rounded-lg border-ink-200">{% for code,label in form.fields.currency.choices %}<option value="{{ code }}" {% if currency == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+      <label class="text-sm font-semibold">City or district
+        <input name="city" value="{{ request.GET.city }}" maxlength="100" class="mt-2 w-full rounded-lg border-ink-200" placeholder="Lisbon, Málaga…">
+      </label>
+      <label class="text-sm font-semibold">Maximum price ({{ currency }})
+        <input type="number" name="budget" min="1" step="1" value="{{ request.GET.budget }}" class="mt-2 w-full rounded-lg border-ink-200" placeholder="Any price">
+      </label>
+      <label class="text-sm font-semibold">Sort
+        <select name="sort" class="mt-2 w-full rounded-lg border-ink-200">{% for code,label in form.fields.sort.choices %}<option value="{{ code }}" {% if request.GET.sort == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+    </div>
+    <button type="submit" class="mt-5 rounded-xl bg-brand-700 px-6 py-3 font-bold text-white">Find opportunities</button>
+  </form>
+  <div class="mt-8 flex flex-wrap items-end justify-between gap-3">
+    <div><h2 class="font-display text-2xl font-bold">Reviewed properties</h2><p class="text-sm text-ink-600">{{ page.paginator.count }} matches · up to 500 newest candidates compared in {{ currency }}</p></div>
+    {% include "web/components/save_search_button.html" with params=alert_params %}
+  </div>
+  <p class="mt-3 text-xs text-ink-600">Comparisons use at least five other reviewed Vivalty asking prices in the same currency, property type, city and similar size (±25%). District medians are used when enough local listings exist. A lower asking price does not prove undervaluation or predict a return.</p>
+  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for item in page %}
+    <article class="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-sm">
+      <a href="{{ item.p.get_absolute_url }}" class="block">
+        {% if item.p.primary_image_url %}<img src="{{ item.p.primary_image_url }}" class="h-48 w-full object-cover" loading="lazy" alt="{{ item.p.title }}">{% else %}<div class="flex h-48 items-center justify-center bg-ink-100 text-ink-500">No photo supplied</div>{% endif %}
+        <div class="p-5"><p class="text-xs font-semibold text-ink-500">{{ item.p.city.name }}{% if item.p.district %} · {{ item.p.district }}{% endif %} · {{ item.p.country.name }}</p>
+        <h3 class="mt-2 font-display text-xl font-bold">{{ item.p.title }}</h3>
+        <p class="mt-2 text-2xl font-bold">{{ item.p.price|money:item.p.currency }}</p>
+        <p class="text-sm text-ink-500">{{ item.p.area_sqm|floatformat:0 }} m² · {{ item.p.get_property_type_display }}</p></div>
+      </a>
+      <div class="border-t border-ink-100 p-5">
+        <div class="flex items-center justify-between gap-2 text-sm"><span>Asking price / m²</span><strong>{{ item.insight.ppm|money:item.p.currency }}</strong></div>
+        {% if item.insight.benchmark is not None %}
+          <div class="mt-2 flex items-center justify-between gap-2 text-sm"><span>{{ item.insight.level|title }} asking median</span><strong>{{ item.insight.benchmark|money:item.p.currency }}</strong></div>
+          <p class="mt-3 text-sm font-bold {% if item.insight.discount > 0 %}text-emerald-700{% else %}text-ink-700{% endif %}">{% if item.insight.discount > 0 %}{{ item.insight.discount|floatformat:1 }}% below comparable asking median{% elif item.insight.discount == 0 %}Equal to comparable asking median{% else %}Above comparable asking median{% endif %}</p>
+          <p class="text-xs text-ink-500">{{ item.insight.count }} comparable listings</p>
+        {% else %}
+          <p class="mt-3 rounded-lg bg-ink-50 p-3 text-xs text-ink-600">Not enough comparable listings for a reliable comparison ({{ item.insight.count }} available).</p>
+        {% endif %}
+        {% if item.drop %}<p class="mt-3 text-sm font-semibold text-emerald-700">Last observed change: {{ item.drop.change_pct|floatformat:1 }}% · {{ item.drop.changed_at|date:"j M Y" }}</p>{% endif %}
+        <a href="{{ item.p.get_absolute_url }}" class="mt-4 block rounded-lg border border-ink-200 px-4 py-2 text-center font-semibold text-brand-700">View property &amp; contact</a>
+      </div>
+    </article>
+    {% empty %}
+    <div class="col-span-full rounded-2xl border border-dashed border-ink-300 bg-white p-10 text-center">
+      <h3 class="font-display text-xl font-bold">No reviewed matches yet</h3><p class="mt-2 text-ink-600">Try a different city or currency. We only compare genuine listings that have passed review.</p>
+      <a href="{% url 'web:short_let' %}" class="mt-4 inline-block font-bold text-brand-700">Model a property with your own figures →</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% if page.has_other_pages %}<nav class="mt-6 flex justify-center gap-4" aria-label="Pages">{% if page.has_previous %}<a href="?{{ query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?{{ query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+</main>
+{% endblock %}

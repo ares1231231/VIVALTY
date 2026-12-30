@@ -41,7 +41,7 @@
     {% for prop, sim in rows %}
       <article class="card overflow-hidden flex flex-col">
         <a href="{% url 'web:property_detail' prop.id %}" class="block aspect-[16/10] overflow-hidden bg-ink-100">
-          <img src="{{ prop.primary_image_url|default:'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=900' }}"
+          <img src="{{ prop.primary_image_url|default:'/static/img/vivalty-logo-square.png' }}"
                alt="{{ prop.title }}"
                class="w-full h-full object-cover hover:scale-[1.05] transition-transform duration-300" loading="lazy"/>
         </a>

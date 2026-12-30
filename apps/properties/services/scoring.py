@@ -101,7 +101,7 @@ def _city_or_country(
             city.demand or country.base_demand,
             city.trend or country.base_trend,
             city.risk or country.base_risk,
-            False,
+            True,
         )
 
     return (
@@ -164,7 +164,7 @@ def compute_score(
     # ── Factor: value-for-money (vs city avg €/m²) ──────────────────────────
     value_pts = 0
     value_detail = "Insufficient area or city benchmark to assess price/m²."
-    if city and city.avg_price_sqm and area_sqm and area_sqm > 0:
+    if country.currency == "EUR" and city and city.avg_price_sqm and area_sqm and area_sqm > 0:
         implied = price / Decimal(area_sqm)
         ratio = float(implied / Decimal(city.avg_price_sqm))
         if ratio < 0.85:
@@ -309,7 +309,7 @@ def upsert_metric(property_obj) -> None:
         country=property_obj.country,
         price=property_obj.price,
         area_sqm=property_obj.area_sqm,
-        is_featured=property_obj.is_featured,
+        is_featured=property_obj.is_verified,
     )
     InvestmentMetric.objects.update_or_create(
         property=property_obj,

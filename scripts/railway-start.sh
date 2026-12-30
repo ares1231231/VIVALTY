@@ -7,11 +7,9 @@ set -e
 echo "[start] Running migrations..."
 python manage.py migrate --noinput
 
-# Idempotent (upserts by listing_ref) and self-sufficient (creates missing
-# countries/cities/tags), so it is safe on every boot. Non-fatal: a bad
-# curated file must never block the deploy.
-echo "[start] Importing curated listings..."
-python manage.py import_curated_listings || echo "[start] Curated import failed (non-fatal), continuing."
+# Do not automatically publish demo or editorial inventory at boot.
+python manage.py import_open_catalog data/gatehouse_algarve_2026-12-30.json --authorized --apply
+python manage.py expire_external_listings
 
 # Unfeature listings whose paid boosts lapsed (editorial features untouched).
 echo "[start] Expiring lapsed featured boosts..."

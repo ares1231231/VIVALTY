@@ -30,10 +30,16 @@ def apply_filters(qs: QuerySet, params) -> QuerySet:
             Q(title__icontains=search)
             | Q(description__icontains=search)
             | Q(city__name__icontains=search)
+            | Q(district__icontains=search)
             | Q(country__name__icontains=search)
             | Q(listing_agency__icontains=search)
             | Q(listing_ref__icontains=search)
         )
+    if get("reviewed_only") == "1":
+        from apps.properties.services.intelligence import eligible_listings
+        qs = qs.filter(pk__in=eligible_listings().values("pk"))
+    if currency := get("currency"):
+        qs = qs.filter(currency=currency.upper())
     if country := get("country"):
         qs = qs.filter(country__code__iexact=country)
     if city := get("city"):
@@ -88,7 +94,9 @@ def resolve_ordering(params) -> list[str]:
     ordering = params.get("ordering") or "-is_featured,-created_at"
     if params.get("best_match") == "1":
         ordering = "-metric__investment_score,-is_featured,-created_at"
-    return [o.strip() for o in ordering.split(",") if o.strip()]
+    allowed = {"is_featured", "created_at", "price", "metric__investment_score", "metric__rental_yield", "metric__estimated_roi_max", "metric__estimated_roi_min"}
+    fields = [o.strip() for o in ordering.split(",") if o.strip().lstrip("-") in allowed]
+    return fields or ["-is_featured", "-created_at"]
 
 
 # Human-readable labels for filter params (used to name saved searches).
@@ -124,7 +132,7 @@ def describe_filters(params, *, country_names: dict[str, str] | None = None) -> 
     pmax = get("price_max") or get("max_budget")
     if pmax:
         try:
-            bits.append(f"under €{int(float(pmax)):,}")
+            bits.append(f"under {get('currency') or 'local currency'} {int(float(pmax)):,}")
         except (TypeError, ValueError):
             pass
 

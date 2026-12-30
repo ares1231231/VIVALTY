@@ -24,6 +24,7 @@ def compare_budget(budget_eur: float) -> list[dict]:
         for row in (
             Property.objects.filter(
                 status=Status.ACTIVE,
+                currency="EUR",
                 country__code__in=codes,
                 price__lte=budget_eur,
             )
@@ -43,7 +44,7 @@ def compare_budget(budget_eur: float) -> list[dict]:
         qs = (
             Property.objects.select_related("country", "city", "metric")
             .prefetch_related("images")
-            .filter(status=Status.ACTIVE, country__code=code, price__lte=budget_eur)
+            .filter(status=Status.ACTIVE, country__code=code, currency="EUR", price__lte=budget_eur)
             .order_by("-is_featured", "price")
         )
         sample = qs.first()
@@ -59,7 +60,7 @@ def compare_budget(budget_eur: float) -> list[dict]:
         stats = listing_stats.get(code, {})
         sample = samples.get(code)
         avg_sqm = float(c.cities.aggregate(a=Avg("avg_price_sqm"))["a"] or 0) if c else 0
-        est_sqm = int(budget_eur / avg_sqm) if avg_sqm > 0 else None
+        est_sqm = int(budget_eur / avg_sqm) if avg_sqm > 0 and c.currency == "EUR" else None
 
         rows.append(
             {
@@ -68,6 +69,7 @@ def compare_budget(budget_eur: float) -> list[dict]:
                 "slug": g.slug,
                 "flag": c.flag_emoji if c else "📍",
                 "listings_count": stats.get("count", 0),
+                "eur_market": bool(c and c.currency == "EUR"),
                 "avg_price": stats.get("avg_price"),
                 "min_price": stats.get("min_price"),
                 "avg_area": stats.get("avg_area"),

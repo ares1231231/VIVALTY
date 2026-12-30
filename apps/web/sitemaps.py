@@ -38,6 +38,8 @@ class StaticViewSitemap(_SiteUrlSitemap):
         pages = [
             "web:home",
             "web:marketplace",
+            "web:intelligence",
+            "web:short_let",
             "web:destinations",
             "web:quiz",
             "web:price_explorer",

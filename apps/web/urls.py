@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.views.i18n import set_language
 
-from . import views
+from . import views, intelligence_views
 
 app_name = "web"
 
@@ -28,6 +28,8 @@ urlpatterns = [
 
     path("", views.home, name="home"),
     path("marketplace/", views.marketplace, name="marketplace"),
+    path("intelligence/", intelligence_views.intelligence, name="intelligence"),
+    path("intelligence/short-let/", intelligence_views.short_let, name="short_let"),
     path(
         "marketplace/<str:country_code>/",
         views.marketplace_country,

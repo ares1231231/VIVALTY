@@ -1,6 +1,6 @@
-{% load web_extras %}{{ count }} new home{{ count|pluralize }} for your saved search "{{ search.label }}"
+{% load web_extras %}{{ count }} property update{{ count|pluralize }} for your saved search "{{ search.label }}"
 
-{% for p in properties %}- {{ p.title }} — {{ p.city.name }}, {{ p.country.name }} — {{ p.price|money:p.currency }}
+{% for p in properties %}- {{ p.title }} — {{ p.city.name }}, {{ p.country.name }} — {{ p.price|money:p.currency }}{% if p.alert_price_drop %} (price reduced from {{ p.drop_previous|money:p.currency }}){% endif %}
   {{ site_url }}/properties/{{ p.id }}/
 {% endfor %}
 View all matches: {{ marketplace_url }}
