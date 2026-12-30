@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static web_extras %}
+{% load static web_extras l10n %}
 
 {% block seo_head %}
 {% include "web/components/seo_meta.html" with title=seo_title description=seo_description canonical=seo_canonical og_image=seo_image og_type="article" robots=seo_robots json_ld=property_json_ld og_image_alt=seo_title %}
@@ -142,6 +142,18 @@
     </header>
 
     {# ── Investment score ring + AI explanation panel (ads-safe gated) ── #}
+    {% if p.status == 'active' %}
+    <section class="my-5 rounded-2xl border border-ink-200 bg-white p-6">
+      <h2 class="font-display text-xl font-bold">Property intelligence</h2>
+      {% if p.source_url %}<p class="mt-2 text-sm"><a href="{{ p.source_url }}" rel="noopener noreferrer nofollow" class="text-brand-700">Original partner listing</a>{% if p.source_updated_at %} · Imported {{ p.source_updated_at|date:"j M Y" }}{% endif %}</p>{% endif %}
+      {% if price_insight %}<p class="mt-3 text-sm">Asking price per m²: <strong>{{ price_insight.ppm|money:p.currency }}</strong></p>
+      {% if price_insight.benchmark is not None %}<p class="mt-2 text-sm">{{ price_insight.level|title }} asking median: <strong>{{ price_insight.benchmark|money:p.currency }}</strong> ({{ price_insight.count }} comparable homes)</p>{% else %}<p class="mt-2 text-sm text-ink-500">Not enough comparable homes to assess relative price.</p>{% endif %}
+      {% endif %}
+      {% if price_changes %}<h3 class="mt-4 font-bold">Observed asking-price history</h3><ul class="mt-2 space-y-2 text-sm">{% for change in price_changes %}<li>{{ change.changed_at|date:"j M Y" }} · {{ change.previous_price|money:p.currency }} → {{ change.price|money:p.currency }} ({{ change.change_pct|floatformat:1 }}%)</li>{% endfor %}</ul>{% else %}<p class="mt-3 text-sm text-ink-500">No recorded price changes yet.</p>{% endif %}
+      <p class="mt-3 text-xs text-ink-500">Asking prices are not sale valuations. Historical changes are recorded from the date tracking started.</p>
+      <a href="{% url 'web:short_let' %}?price={{ p.price|unlocalize }}&amp;currency={{ p.currency }}" class="mt-4 inline-block font-bold text-brand-700">Calculate short-let yield →</a>
+    </section>
+    {% endif %}
     {% if SHOW_INVESTMENT_FEATURES and p.metric %}
     <section class="rounded-3xl border border-ink-200 bg-radial-brand p-6 shadow-card">
       <div class="grid lg:grid-cols-[auto_1fr] gap-6 items-center">

@@ -159,7 +159,7 @@ def send_welcome_email(user: User) -> None:
     msg.send(fail_silently=True)
 
 
-def send_saved_search_alert(user: User, saved_search, properties: list) -> None:
+def send_saved_search_alert(user: User, saved_search, properties: list) -> bool:
     """Email a user the new listings that match one of their saved searches."""
     from django.core.mail import EmailMultiAlternatives
 
@@ -176,7 +176,7 @@ def send_saved_search_alert(user: User, saved_search, properties: list) -> None:
     html_body = render_to_string("web/emails/saved_search_alert.html", ctx)
 
     n = len(properties)
-    subject = f"{n} new home{'s' if n != 1 else ''} for “{saved_search.label}”"
+    subject = f"{n} property update{'s' if n != 1 else ''} for “{saved_search.label}”"
     msg = EmailMultiAlternatives(
         subject=subject,
         body=text_body,
@@ -184,7 +184,7 @@ def send_saved_search_alert(user: User, saved_search, properties: list) -> None:
         to=[user.email],
     )
     msg.attach_alternative(html_body, "text/html")
-    msg.send(fail_silently=True)
+    return bool(msg.send(fail_silently=True))
 
 
 def send_lead_notification(lead) -> None:

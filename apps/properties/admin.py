@@ -7,6 +7,7 @@ from .models import (
     Lead,
     Property,
     PropertyImage,
+    PriceChange,
 )
 
 
@@ -27,9 +28,9 @@ class PropertyAdmin(admin.ModelAdmin):
     list_display = (
         "title", "listing_ref", "listing_agency",
         "country", "city", "property_type", "status",
-        "price", "currency", "is_featured", "is_premium", "created_at",
+        "price", "currency", "is_verified", "is_featured", "is_premium", "created_at",
     )
-    list_filter = ("status", "country", "property_type", "is_featured", "is_premium")
+    list_filter = ("status", "country", "property_type", "is_verified", "is_featured", "is_premium")
     search_fields = (
         "title", "description", "address", "listing_ref", "listing_agency",
         "city__name", "country__name",
@@ -38,6 +39,7 @@ class PropertyAdmin(admin.ModelAdmin):
     inlines = (PropertyImageInline, InvestmentMetricInline)
     actions = (
         "approve_listings",
+        "verify_listings",
         "archive_listings",
         "mark_featured",
         "unmark_featured",
@@ -59,6 +61,15 @@ class PropertyAdmin(admin.ModelAdmin):
         for prop in Property.objects.filter(pk__in=approved.values_list("pk", flat=True)):
             upsert_metric(prop)
         self.message_user(request, f"Approved {count} listing(s) — now live.")
+
+    @admin.action(description="Mark reviewed genuine listings as verified and publish")
+    def verify_listings(self, request, queryset):
+        from apps.properties.services.scoring import upsert_metric
+        reviewed = queryset.exclude(owner__email__in=["demo-owner@vivalty.app", "editorial@vivalty.app"]).filter(status__in=["active", "pending"])
+        count = reviewed.update(status="active", is_verified=True)
+        for prop in reviewed:
+            upsert_metric(prop)
+        self.message_user(request, f"Published and verified {count} reviewed listings.")
 
     @admin.action(description="Archive selected (hide from marketplace)")
     def archive_listings(self, request, queryset):
@@ -123,3 +134,15 @@ class LeadAdmin(admin.ModelAdmin):
     list_editable = ("status",)
     readonly_fields = ("created_at",)
     date_hierarchy = "created_at"
+
+@admin.register(PriceChange)
+class PriceChangeAdmin(admin.ModelAdmin):
+    list_display = ("property", "previous_price", "price", "currency", "changed_at")
+    readonly_fields = ("property", "previous_price", "price", "currency", "changed_at")
+    search_fields = ("property__title", "property__listing_ref")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

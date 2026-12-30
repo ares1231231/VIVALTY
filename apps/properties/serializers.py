@@ -181,6 +181,7 @@ class PropertyWriteSerializer(serializers.ModelSerializer):
     def create(self, validated_data: dict) -> Property:
         urls = validated_data.pop("image_urls", [])
         slugs = validated_data.pop("tag_slugs", [])
+        validated_data["status"] = "pending"
         prop = Property.objects.create(**validated_data)
         self._attach_images(prop, urls)
         self._attach_tags(prop, slugs)
@@ -189,8 +190,17 @@ class PropertyWriteSerializer(serializers.ModelSerializer):
     def update(self, instance: Property, validated_data: dict) -> Property:
         urls = validated_data.pop("image_urls", None)
         slugs = validated_data.pop("tag_slugs", None)
+        material_change = urls is not None or slugs is not None or any(
+            k not in {"price", "status"} and getattr(instance, k) != v for k, v in validated_data.items()
+        )
+        if validated_data.get("status") == "active" and instance.status != "active":
+            validated_data["status"] = "pending"
         for k, v in validated_data.items():
             setattr(instance, k, v)
+        if material_change:
+            instance.is_verified = False
+            if instance.status == "active":
+                instance.status = "pending"
         instance.save()
         if urls is not None:
             instance.images.all().delete()

@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from .filters import PropertyFilter
-from .models import Favorite, InvestmentTag, Lead, Property
+from .models import Favorite, InvestmentTag, Lead, Property, Status
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
     FavoriteSerializer,
@@ -40,8 +40,8 @@ class PropertyViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
-        if self.action in {"list", "retrieve"}:
-            qs = qs.exclude(status__in=["draft", "archived"])
+        if self.action in {"list", "retrieve", "similar", "lead", "favorite"}:
+            qs = qs.filter(status=Status.ACTIVE)
         # Owners always see their own listings, including drafts, on /mine
         return qs
 

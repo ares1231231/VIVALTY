@@ -16,6 +16,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
@@ -68,6 +69,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, file: str, dry_run: bool = False, **options):
+        if not settings.DEBUG:
+            raise RuntimeError("Demo data import is disabled in production; use import_partner_listings.")
         path = Path(file)
         if not path.is_file():
             raise CommandError(f"File not found: {path}")
@@ -88,11 +91,11 @@ class Command(BaseCommand):
             },
         )
         if created and not dry_run:
-            owner.set_password("vivalty-editorial-pass")
+            owner.set_unusable_password()
             owner.save()
             self.stdout.write(
                 self.style.SUCCESS(
-                    "Created editorial owner: editorial@vivalty.app / vivalty-editorial-pass"
+                    "Created editorial owner (no login)"
                 )
             )
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import random
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils.text import slugify
@@ -407,6 +408,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, reset: bool = False, per_city: int = 3, **options):
+        if not settings.DEBUG:
+            raise RuntimeError("Demo data import is disabled in production; use import_partner_listings.")
         random.seed(2026)
 
         if reset:
@@ -425,10 +428,10 @@ class Command(BaseCommand):
             },
         )
         if created:
-            owner.set_password("vivalty-demo-pass")
+            owner.set_unusable_password()
             owner.save()
             self.stdout.write(self.style.SUCCESS(
-                "Created demo owner: demo-owner@vivalty.app / vivalty-demo-pass"
+                "Created demo owner (no login)"
             ))
 
         # ── Tags ─────────────────────────────────────────────────────────────

@@ -227,44 +227,15 @@ Navbar overlays this section (vv-nav--overlay).
 </section>
 
 
-{% comment %}
-SOCIAL PROOF — slim trust band directly under the hero (rating + investor
-count + partner agencies) so credibility lands before the deal browsing.
-{% endcomment %}
-<section class="border-b border-ink-100 bg-white py-7 reveal">
-  <div class="mx-auto max-w-7xl px-4 sm:px-6">
-    <div class="flex flex-col items-center gap-x-10 gap-y-5 lg:flex-row lg:justify-between">
-
-      <div class="flex items-center gap-3">
-        <div class="flex -space-x-2.5">
-          <span class="inline-flex h-9 w-9 rounded-full bg-gradient-to-br from-brand-400 to-emerald-500 ring-2 ring-white"></span>
-          <span class="inline-flex h-9 w-9 rounded-full bg-gradient-to-br from-sky-400 to-blue-500 ring-2 ring-white"></span>
-          <span class="inline-flex h-9 w-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 ring-2 ring-white"></span>
-          <span class="inline-flex h-9 w-9 rounded-full bg-gradient-to-br from-rose-400 to-pink-500 ring-2 ring-white"></span>
-        </div>
-        <div>
-          <div class="flex items-center gap-1 text-amber-400">
-            {% for i in "12345" %}<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.36 4.18a1 1 0 00.95.69h4.4c.97 0 1.37 1.24.59 1.81l-3.56 2.59a1 1 0 00-.36 1.12l1.36 4.18c.3.92-.75 1.69-1.54 1.12l-3.56-2.59a1 1 0 00-1.18 0l-3.56 2.59c-.79.57-1.84-.2-1.54-1.12l1.36-4.18a1 1 0 00-.36-1.12L1.4 9.6c-.78-.57-.38-1.81.59-1.81h4.4a1 1 0 00.95-.69L9.05 2.93z"/></svg>{% endfor %}
-          </div>
-          <div class="mt-0.5 text-xs font-semibold text-ink-600">
-            <strong class="text-ink-900">1,200+</strong> buyers and renters finding homes worldwide
-          </div>
-        </div>
-      </div>
-
-      <div class="hidden h-8 w-px bg-ink-200 lg:block"></div>
-
-      <div class="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
-        <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-400">Trusted listing partners</span>
-        <span class="font-display text-sm font-black tracking-tight text-ink-500/80">Knight &amp; Sterling</span>
-        <span class="font-display text-sm font-black tracking-tight text-ink-500/80">Iberia Capital</span>
-        <span class="font-display text-sm font-black tracking-tight text-ink-500/80">Costa Verde</span>
-        <span class="font-display text-sm font-black tracking-tight text-ink-500/80">Alpine Estates</span>
-      </div>
-    </div>
+<section class="border-b border-ink-100 bg-white py-10">
+  <div class="mx-auto grid max-w-7xl items-center gap-6 px-4 sm:px-6 md:grid-cols-2">
+    <div><p class="text-sm font-bold text-brand-700">Property Intelligence</p>
+    <h2 class="mt-2 font-display text-3xl font-bold text-ink-900">See how a property's price compares.</h2>
+    <p class="mt-2 text-ink-600">Compare reviewed listings, follow price reductions and model short-let rental income with your own assumptions.</p></div>
+    <div class="flex flex-wrap gap-3 md:justify-end"><a href="{% url 'web:intelligence' %}" class="rounded-xl bg-brand-700 px-5 py-3 font-bold text-white">Explore opportunities</a>
+    <a href="{% url 'web:short_let' %}" class="rounded-xl border border-ink-200 px-5 py-3 font-bold text-ink-900">Rental calculator</a></div>
   </div>
 </section>
-
 
 {% comment %}
 TOP DESTINATIONS - full-width section directly under the hero.
@@ -833,7 +804,7 @@ NEWSLETTER — inline market-intelligence capture (HTMX, real persistence)
             New homes &amp; destination guides — monthly.
           </h2>
           <p class="mt-2 text-sm text-white/55 max-w-md">
-            Join 1,200+ subscribers getting our monthly roundup. No spam, unsubscribe anytime.
+            Get our monthly roundup. No spam, unsubscribe anytime.
           </p>
         </div>
 
@@ -1000,7 +971,7 @@ HOW IT WORKS — 3 institutional steps
 </section>
 
 
-{% include "web/components/testimonials.html" %}
+{% if testimonials %}{% include "web/components/testimonials.html" %}{% endif %}
 
 <section class="relative overflow-hidden bg-gradient-to-br from-violet-950 via-ink-900 to-brand-950 py-20 reveal">
   <div class="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">

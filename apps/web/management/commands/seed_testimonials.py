@@ -1,6 +1,7 @@
 """Seed default testimonials for the home page."""
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.web.models import Testimonial
 
@@ -33,6 +34,8 @@ class Command(BaseCommand):
     help = "Seed default buyer testimonials (skips if any active testimonials exist)."
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("Demo testimonials are disabled in production.")
         if Testimonial.objects.filter(is_active=True).exists():
             self.stdout.write(self.style.WARNING("Active testimonials already exist — skipping."))
             return

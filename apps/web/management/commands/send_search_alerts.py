@@ -17,6 +17,8 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.http import QueryDict
+from django.db.models import OuterRef, Subquery, Q, F
+from apps.properties.models import PriceChange
 from django.utils import timezone
 
 from apps.web.models import SavedSearch
@@ -60,8 +62,19 @@ class Command(BaseCommand):
             cutoff = s.last_sent_at or s.created_at
             params = QueryDict(s.query or "")
             qs = listing_filters.apply_filters(listing_filters.base_active_queryset(), params)
-            qs = qs.filter(created_at__gt=cutoff).order_by("-created_at")
+            latest = PriceChange.objects.filter(property_id=OuterRef("pk")).order_by("-changed_at", "-pk")
+            qs = qs.annotate(
+                drop_time=Subquery(latest.values("changed_at")[:1]),
+                drop_currency=Subquery(latest.values("currency")[:1]),
+                drop_previous=Subquery(latest.values("previous_price")[:1]),
+                drop_price=Subquery(latest.values("price")[:1]),
+            ).filter(Q(created_at__gt=cutoff) | Q(
+                drop_time__gt=cutoff, drop_currency=F("currency"),
+                drop_price=F("price"), drop_previous__gt=F("price")
+            )).order_by("-created_at")
             new_listings = list(qs[:limit])
+            for prop in new_listings:
+                prop.alert_price_drop = bool(prop.drop_time and prop.drop_time > cutoff and prop.drop_currency == prop.currency and prop.drop_price == prop.price and prop.drop_previous > prop.price)
 
             if new_listings:
                 if dry:
@@ -69,8 +82,9 @@ class Command(BaseCommand):
                         f"[dry-run] would email {s.user.email}: {len(new_listings)} new for '{s.label}'"
                     )
                 else:
-                    if s.user.email:
-                        send_saved_search_alert(s.user, s, new_listings)
+                    if not s.user.email or not send_saved_search_alert(s.user, s, new_listings):
+                        self.stderr.write(f"Delivery failed for saved search {s.pk}; will retry.")
+                        continue
                 sent += 1
             else:
                 empty += 1

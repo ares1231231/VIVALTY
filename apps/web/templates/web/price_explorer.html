@@ -69,7 +69,7 @@
           <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div>
               <dt class="text-ink-500 text-xs">Listings under budget</dt>
-              <dd class="font-bold text-ink-900">{{ row.listings_count|default:0 }}</dd>
+              <dd class="font-bold text-ink-900">{% if row.eur_market %}{{ row.listings_count|default:0 }}{% else %}FX rate required{% endif %}</dd>
             </div>
             {% if row.est_sqm %}
             <div>
@@ -85,7 +85,7 @@
             {% endif %}
           </dl>
           <div class="mt-auto pt-5 flex flex-wrap gap-2">
-            <a href="{% url 'web:marketplace' %}?country={{ row.code }}&price_max={{ budget }}"
+            <a href="{% url 'web:marketplace' %}?country={{ row.code }}{% if row.eur_market %}&amp;currency=EUR&amp;price_max={{ budget }}{% endif %}"
                class="btn-primary text-sm px-4 py-2 rounded-xl flex-1 text-center">
               Browse {{ row.name }}
             </a>
