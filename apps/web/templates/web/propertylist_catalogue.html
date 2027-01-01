@@ -1,0 +1,39 @@
+{% extends "web/base.html" %}
+{% load web_extras %}
+{% block seo_head %}<title>{{ seo_title }}</title><meta name="description" content="{{ seo_description }}">{% endblock %}
+{% block content %}
+<main class="mx-auto max-w-7xl px-4 py-8">
+  <a href="{% url 'web:marketplace_country' 'es' %}" class="text-sm font-semibold text-brand-700">← Spain marketplace</a>
+  <h1 class="mt-4 text-3xl font-extrabold text-ink-900">Homes for sale in Spain</h1>
+  <p class="mt-2 text-ink-600">Listings from estate agencies through PropertyList. {{ page.paginator.count }} results.</p>
+  <form method="get" class="my-6 grid gap-3 rounded-2xl bg-white p-4 border border-ink-200 sm:grid-cols-4">
+    <label class="text-sm">Town, area or type<input name="search" value="{{ search }}" placeholder="Marbella" class="mt-1 w-full rounded-xl border-ink-200"></label>
+    <label class="text-sm">Maximum price (€)<input name="price_max" inputmode="numeric" value="{{ price_max }}" class="mt-1 w-full rounded-xl border-ink-200"></label>
+    <label class="text-sm">Sort by<select name="sort" class="mt-1 w-full rounded-xl border-ink-200"><option value="low">Price: low to high</option><option value="high" {% if sort == 'high' %}selected{% endif %}>Price: high to low</option></select></label>
+    <button class="btn-primary self-end" type="submit">Search</button>
+  </form>
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for item in page %}
+    <article class="rounded-2xl border border-ink-200 bg-white overflow-hidden">
+      <a class="block" href="{% url 'web:propertylist_detail' item.listing_id %}">
+        {% if item.details.photos %}
+        <img src="{{ item.details.photos.0 }}" alt="{{ item.title }}" loading="lazy" class="w-full aspect-[16/10] object-contain bg-ink-50" draggable="false" oncontextmenu="return false;">
+        {% endif %}
+        <div class="p-4">
+          <div class="font-extrabold text-xl text-ink-900">{{ item.price|money:item.currency }}</div>
+          <h2 class="font-semibold text-ink-900">{{ item.title }}</h2>
+          <p class="text-sm text-ink-600">{{ item.area }}{% if item.area and item.province %}, {% endif %}{{ item.province }}</p>
+          <p class="mt-2 text-sm text-ink-600">{% if item.details.facts.bedrooms != None %}{{ item.details.facts.bedrooms }} beds · {% endif %}{% if item.details.facts.bathrooms != None %}{{ item.details.facts.bathrooms }} baths · {% endif %}{% if item.details.facts.built_m2 %}{{ item.details.facts.built_m2 }} m²{% endif %}</p>
+          <div class="mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold">{{ item.agency_name }}{% if item.details.card_logo %}<img src="{{ item.details.card_logo }}" alt="{{ item.agency_name }} by PropertyList" class="max-h-12 max-w-[9rem] object-contain">{% endif %}</div>
+        </div>
+      </a>
+    </article>
+    {% empty %}<p class="text-ink-600">No matching properties.</p>{% endfor %}
+  </div>
+  <nav class="my-6 flex items-center justify-center gap-4" aria-label="Pages">
+    {% if page.has_previous %}<a class="btn-secondary" href="?{{ query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn-secondary" href="?{{ query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+  </nav>
+</main>
+{% endblock %}

@@ -304,3 +304,35 @@ class Lead(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class PropertyListListing(models.Model):
+    """Restricted PropertyList data; deliberately separate from Property and AI."""
+    listing_id = models.CharField(max_length=96, primary_key=True)
+    reference = models.CharField(max_length=96)
+    agency_id = models.PositiveBigIntegerField()
+    agency_name = models.CharField(max_length=250)
+    town = models.CharField(max_length=180, blank=True, db_index=True)
+    province = models.CharField(max_length=180, blank=True)
+    area = models.CharField(max_length=180, blank=True)
+    property_type = models.CharField(max_length=80, db_index=True)
+    price = models.PositiveBigIntegerField(db_index=True)
+    currency = models.CharField(max_length=3)
+    price_period = models.CharField(max_length=12, default="total")
+    source_updated_at = models.DateTimeField()
+    details = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["price", "listing_id"]
+
+    @property
+    def title(self):
+        return f"{self.property_type.title()} · {self.town or self.province or 'Spain'}"
+
+
+class PropertyListSync(models.Model):
+    """Last successful full snapshot, independent of the feed generation time."""
+    key = models.CharField(max_length=32, primary_key=True, default="spain")
+    fetched_at = models.DateTimeField(null=True)
+    generated_at = models.DateTimeField(null=True)
+    portal_tag = models.CharField(max_length=64, blank=True)

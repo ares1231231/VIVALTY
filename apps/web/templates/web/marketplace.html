@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static web_extras %}
+{% load static web_extras propertylist_tags %}
 
 {% block seo_head %}
 {% include "web/components/seo_meta.html" with title=seo_title description=seo_description canonical=seo_canonical og_image=SEO_OG_IMAGE json_ld=marketplace_json_ld json_ld_extra=breadcrumb_json_ld %}
@@ -69,6 +69,14 @@
   </div>
 </div>
 
+{% if market_country.code == "ES" %}
+{% propertylist_available as show_propertylist %}
+{% if show_propertylist %}
+<div class="mx-auto max-w-7xl px-4 sm:px-6 mt-5">
+  <a class="flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50 p-4 font-semibold text-brand-700" href="{% url 'web:propertylist_catalogue' %}">Explore more Spanish properties from partner agencies <span aria-hidden="true">→</span></a>
+</div>
+{% endif %}
+{% endif %}
 {# ═══ MAIN LAYOUT: sidebar + results ══════════════════════════════ #}
 <div class="mx-auto max-w-7xl px-4 sm:px-6 py-6">
   <div class="flex gap-6 items-start">
