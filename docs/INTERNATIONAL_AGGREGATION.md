@@ -59,3 +59,35 @@ agency feed to keep it current; obtain authorized source access in Spain and
 France. Deduplication currently covers identical source URLs or agency IDs,
 not fuzzy cross-source identification of the same physical property. Test any
 new provider with a small dry-run and review before publishing.
+
+## PropertyList Spain pilot (not enabled by default)
+
+[Portal signup](https://partners.propertylist.es/signup), [agreement](https://partners.propertylist.es/agreement),
+and [feed documentation](https://docs.propertylist.es/partner-feed).
+The importer and HTML catalogue are separate from general Property data, REST
+APIs, statistics, AI and investment scoring. Only Spanish sale listings are
+included initially. All enquiries use the tagged PropertyList hosted form;
+no direct agency contact data is collected. Display agency name, listing
+reference, supplied card/detail logo, ordered photos, original descriptions and
+notice about sharing enquiries. No photo export or bulk API.
+
+Validate the provider's synthetic sample without writes:
+
+    python manage.py sync_propertylist --sample /path/to/propertylist_v1.json
+
+Only after PropertyList approves the company and Vivalty portal, and the
+operator has verified the actual feed, add secret environment variables
+`PROPERTYLIST_FEED_URL` (private JSON feed URL), `PROPERTYLIST_PORTAL_TAG` (assigned
+tag) and `PROPERTYLIST_APPROVED=1`. First run `python manage.py sync_propertylist`
+to dry-run the complete snapshot, then `python manage.py sync_propertylist --apply`.
+Never commit the feed URL, sample or actual catalogue. Run the apply command
+at least every six hours via a dedicated scheduled worker; run
+`python manage.py sync_propertylist --purge-stale` daily. Set alerts on job
+failures, contact PropertyList if fetches fail for 48 hours, and disable the
+portal integration if approval is withdrawn. Missing records are deleted
+atomically after a valid complete feed; older, partial or invalid feeds are
+rejected. Pages fail closed 24 hours after last successful sync. On termination,
+remove all records and credentials. Update privacy information and review
+anti-scraping measures with the approved provider before production activation.
+The portal is linked from the Spanish marketplace only after a valid live sync.
+Do not deploy with approval flag enabled until all obligations are satisfied.
